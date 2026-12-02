@@ -132,8 +132,9 @@ input[type=range]{width:100%;accent-color:var(--tape)}
 <style id="embedcss">
 /* وضع التضمين: نفس هوية لوحة MEM */
 html.embed{--bg:#ebe9e3;--card:#ffffff;--ink:#151514;--mut:#6c6a63;--line:#e0ded7;--tape:#b9985f;--tapeink:#151514;--s1:#2c2b28;--s2:#0e0e0d}
-@media (prefers-color-scheme:dark){html.embed:not([data-theme="light"]){--bg:#222220;--card:#181817;--ink:#f1efe9;--mut:#9b988f;--line:#2c2b28;--tape:#c9a96e;--s1:#2c2b28;--s2:#0e0e0d}}
-html.embed,html.embed body{background:transparent;overflow:hidden;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+@media (prefers-color-scheme:dark){html.embed:not([data-theme="light"]){color-scheme:dark;--bg:#222220;--card:#181817;--ink:#f1efe9;--mut:#9b988f;--line:#2c2b28;--tape:#c9a96e;--s1:#2c2b28;--s2:#0e0e0d}}
+html.embed{color-scheme:light}
+html.embed,html.embed body{background:#f3f2ee;overflow:hidden;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
 html.embed button,html.embed input,html.embed select,html.embed textarea{font-family:inherit}
 html.embed main{max-width:760px;padding:0 0 8px}
 html.embed main>h1,html.embed main>.sub{display:none}
@@ -149,6 +150,7 @@ html.embed .read div{border-radius:8px}
 html.embed .stage{padding:14px}
 html.embed #st{border-radius:10px;background:radial-gradient(ellipse at 50% 28%,#2c2b28,#0e0e0d)}
 html.embed #st.show{border-radius:0}
+@media (prefers-color-scheme:dark){html.embed:not([data-theme="light"]),html.embed:not([data-theme="light"]) body{background:#0f0f0e}}
 html.embed .tm button{background:rgba(255,255,255,.08);color:#f1efe9;border:1px solid rgba(255,255,255,.16);font-weight:600}
 html.embed .tm button[aria-pressed="true"]{background:#c9a96e;color:#151514;border-color:#c9a96e}
 html.embed .hint{color:#9b988f}
