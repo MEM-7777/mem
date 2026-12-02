@@ -607,13 +607,22 @@ function colorRows(box,init){
   draw();
   return{get:()=>rows,set:r=>{rows=(r&&r.length?r:[{color:"",image:""}]).map(x=>({color:x.color||"",image:x.image||""}));draw()}};
 }
-function collectRows(ed){
+/* ---- cover image (all colors together) ---- */
+function coverPick(box,init){
+  let img=init||"";
+  const draw=()=>{box.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px"><div style="width:54px;height:68px;border-radius:8px;background:var(--sunk);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;color:var(--mu)">${img?`<img alt="" src="${esc(img)}" style="width:100%;height:100%;object-fit:cover">`:"غلاف"}</div><label class="btn ghost" style="cursor:pointer;padding:8px 12px">${img?"غيّر الصورة":"اختار صورة"}<input data-cv type="file" accept="image/*" hidden></label>${img?`<button type="button" class="btn ghost" data-cvx>✕ شيل</button>`:""}</div>`};
+  box.addEventListener("change",async e=>{const t=e.target;if(!t.matches("[data-cv]"))return;const f=t.files[0];if(!f)return;try{img=await imgToData(f,760,.74);draw()}catch(x){msg("مقدرناش نقرا الصورة",1)}});
+  box.addEventListener("click",e=>{if(e.target.closest("[data-cvx]")){img="";draw()}});
+  draw();return{get:()=>img,set:v=>{img=v||"";draw()}};
+}
+function checkVideo(u){u=(u||"").trim();if(u&&!/^https?:\/\//i.test(u))return{err:"لينك الفيديو لازم يبدأ بـ https://"};return{video:u}}
+function collectRows(ed,cover){
   const rows=ed.get().map(r=>({color:r.color.trim(),image:r.image}));
   if(rows.some(r=>!r.color))return{err:"كل لون لازم يكون له اسم."};
   const low=rows.map(r=>r.color.toLowerCase());
   if(new Set(low).size!==low.length)return{err:"في لون متكرر. خلّي كل لون باسم مختلف."};
   if(!rows[0].image)return{err:"لازم صورة للون الأول (هي الصورة الرئيسية للموديل)."};
-  const size=rows.reduce((s,r)=>s+r.image.length,0);
+  const size=rows.reduce((s,r)=>s+r.image.length,0)+(cover||"").length;
   if(size>MODEL_IMG_BUDGET)return{err:"الصور حجمها كبير ("+Math.round(size/1024)+" ك.ب). قلّل عدد الألوان أو استخدم صور أخف."};
   return{colors:rows.map(r=>r.color),images:rows.map(r=>r.image),image:rows[0].image};
 }
@@ -626,15 +635,17 @@ function openEditModel(m){
    <label class="fld"><span>السعر (ج.م)</span><input name="mprice" type="number" inputmode="decimal" min="0" required value="${esc(m.price)}"></label>
    <label class="fld"><span>النوع</span>${pick("item",m.item||"",1)}</label>
    <div class="fld full"><span>الألوان والصور (بالترتيب)</span><div id="feRows" style="display:grid;gap:8px"></div></div>
+   <div class="fld full"><span>صورة الغلاف — فيها كل الألوان مع بعض، بتظهر الأول قبل ما العميل يختار لون (اختياري)</span><div id="feCover"></div></div>
+   <label class="fld full"><span>لينك فيديو (اختياري) — يوتيوب أو درايف أو فيميو أو لينك mp4 مباشر</span><input name="mvideo" type="url" dir="ltr" placeholder="https://..." value="${esc(m.video||"")}"></label>
    <div class="acts fld full"><button class="btn">حفظ التعديلات</button><button type="button" class="btn ghost" id="feX">إلغاء</button></div></form></div>`;
-  const ed=colorRows($("#feRows"),init);
+  const ed=colorRows($("#feRows"),init);const cv=coverPick($("#feCover"),m.cover||"");
   $("#feX").onclick=()=>{box.innerHTML=""};
   $("#fe").onsubmit=async e=>{
-    e.preventDefault();const f=e.target,c=collectRows(ed);if(c.err)return msg(c.err,1);
+    e.preventDefault();const f=e.target,c=collectRows(ed,cv.get());if(c.err)return msg(c.err,1);const vd=checkVideo(f.elements.mvideo.value);if(vd.err)return msg(vd.err,1);
     const name=f.elements.mname.value.trim();if(!name)return;
     const b=f.querySelector(".acts .btn");b.disabled=true;
     try{
-      await db.collection("models").doc(m.id).update({name,price:n(f.elements.mprice.value),item:f.elements.namedItem("item").value,colors:c.colors,images:c.images,image:c.image});
+      await db.collection("models").doc(m.id).update({name,price:n(f.elements.mprice.value),item:f.elements.namedItem("item").value,colors:c.colors,images:c.images,image:c.image,cover:cv.get(),video:vd.video});
       msg("اتحفظ التعديل ✓");logIt("عدّل الموديل "+name);box.innerHTML="";
     }catch(x){msg("مقدرناش نحفظ: "+(x.message||x.code),1);b.disabled=false}
   };
@@ -643,14 +654,15 @@ function openEditModel(m){
 function modelsFill(){
   const fm=$("#fm");
   if(fm){
-    if(!fm._ed)fm._ed=colorRows($("#fmRows"),null);
+    if(!fm._ed)fm._ed=colorRows($("#fmRows"),null);if(!fm._cv)fm._cv=coverPick($("#fmCover"),"");
     fm.onsubmit=async e=>{
       e.preventDefault();const f=e.target,b=f.querySelector(".acts .btn");
-      const c=collectRows(fm._ed);if(c.err)return msg(c.err,1);
+      const c=collectRows(fm._ed,fm._cv.get());if(c.err)return msg(c.err,1);
+      const vd=checkVideo(f.elements.mvideo.value);if(vd.err)return msg(vd.err,1);
       b.disabled=true;
       try{
-        const m={name:f.elements.mname.value.trim(),price:n(f.elements.mprice.value),item:f.elements.namedItem("item").value,colors:c.colors,images:c.images,image:c.image,active:true,ts:Date.now()};
-        if(await add("models",m)){f.reset();fm._ed.set(null);msg("اتحفظ ✓");logIt("أضاف موديل: "+m.name)}
+        const m={name:f.elements.mname.value.trim(),price:n(f.elements.mprice.value),item:f.elements.namedItem("item").value,colors:c.colors,images:c.images,image:c.image,cover:fm._cv.get(),video:vd.video,active:true,ts:Date.now()};
+        if(await add("models",m)){f.reset();fm._ed.set(null);fm._cv.set("");msg("اتحفظ ✓");logIt("أضاف موديل: "+m.name)}
       }catch(x){msg("مقدرناش نحفظ الموديل: "+(x.message||x.code),1)}
       b.disabled=false;
     };
@@ -683,6 +695,8 @@ function clientsShell(){
    <label class="fld"><span>السعر (ج.م)</span><input name="mprice" type="number" inputmode="decimal" min="0" required></label>
    <label class="fld"><span>النوع</span>${pick("item","",1)}</label>
    <div class="fld full"><span>الألوان والصور (بالترتيب — صورة لكل لون، والأولى هي الرئيسية)</span><div id="fmRows" style="display:grid;gap:8px"></div></div>
+   <div class="fld full"><span>صورة الغلاف — فيها كل الألوان مع بعض، بتظهر الأول قبل ما العميل يختار لون (اختياري)</span><div id="fmCover"></div></div>
+   <label class="fld full"><span>لينك فيديو (اختياري) — يوتيوب أو درايف أو فيميو أو لينك mp4 مباشر</span><input name="mvideo" type="url" dir="ltr" placeholder="https://..."></label>
    <div class="acts fld full"><button class="btn">حفظ الموديل</button></div></form></details>
   <div id="em"></div>
   <div id="ml" style="margin-bottom:22px"></div>
