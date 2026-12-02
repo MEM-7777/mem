@@ -575,26 +575,93 @@ function logFill(){$("#lg").innerHTML=loading("log")||`<div class="list">${D.log
 
 /* ---------- MODELS ---------- */
 function imgToData(file,max=900,q=.78){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",q))};im.src=r.result};r.readAsDataURL(file)})}
+
+/* ---- model colors + images editor (images[i] <-> colors[i], same order) ---- */
+const MODEL_IMG_BUDGET=850000; /* Firestore doc limit is ~1MB */
+function colorRows(box,init){
+  let rows=(init&&init.length?init:[{color:"",image:""}]).map(r=>({color:r.color||"",image:r.image||""}));
+  const draw=()=>{
+    box.innerHTML=rows.map((r,i)=>`<div data-i="${i}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px">
+      <b class="mu sm" style="min-width:18px;text-align:center">${i+1}</b>
+      <div style="width:54px;height:68px;border-radius:8px;background:var(--sunk);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;color:var(--mu)">${r.image?`<img alt="" src="${esc(r.image)}" style="width:100%;height:100%;object-fit:cover">`:(i?"الصورة الرئيسية":"مطلوبة")}</div>
+      <input data-cn placeholder="اسم اللون" value="${esc(r.color)}" style="flex:1;min-width:110px;width:auto">
+      <label class="btn ghost" style="cursor:pointer;padding:8px 12px">${r.image?"غيّر الصورة":"اختار صورة"}<input data-ci type="file" accept="image/*" hidden></label>
+      <button type="button" class="btn ghost" data-cm="up" ${i?"":"disabled"}>↑</button>
+      <button type="button" class="btn ghost" data-cm="dn" ${i<rows.length-1?"":"disabled"}>↓</button>
+      <button type="button" class="btn ghost" data-cm="rm" ${rows.length>1?"":"disabled"}>✕</button>
+    </div>`).join("")+`<button type="button" class="btn ghost" data-cm="add">+ لون جديد</button>`;
+  };
+  box.addEventListener("input",e=>{const t=e.target;if(!t.matches("[data-cn]"))return;const i=+t.closest("[data-i]").dataset.i;rows[i].color=t.value});
+  box.addEventListener("change",async e=>{
+    const t=e.target;if(!t.matches("[data-ci]"))return;const i=+t.closest("[data-i]").dataset.i,file=t.files[0];if(!file)return;
+    try{rows[i].image=await imgToData(file,760,.74);draw()}catch(x){msg("مقدرناش نقرا الصورة",1)}
+  });
+  box.addEventListener("click",e=>{
+    const b=e.target.closest("[data-cm]");if(!b)return;const w=b.closest("[data-i]"),i=w?+w.dataset.i:-1,k=b.dataset.cm;
+    if(k==="add")rows.push({color:"",image:""});
+    else if(k==="rm"&&rows.length>1)rows.splice(i,1);
+    else if(k==="up"&&i>0)[rows[i-1],rows[i]]=[rows[i],rows[i-1]];
+    else if(k==="dn"&&i<rows.length-1)[rows[i+1],rows[i]]=[rows[i],rows[i+1]];
+    draw();
+  });
+  draw();
+  return{get:()=>rows,set:r=>{rows=(r&&r.length?r:[{color:"",image:""}]).map(x=>({color:x.color||"",image:x.image||""}));draw()}};
+}
+function collectRows(ed){
+  const rows=ed.get().map(r=>({color:r.color.trim(),image:r.image}));
+  if(rows.some(r=>!r.color))return{err:"كل لون لازم يكون له اسم."};
+  const low=rows.map(r=>r.color.toLowerCase());
+  if(new Set(low).size!==low.length)return{err:"في لون متكرر. خلّي كل لون باسم مختلف."};
+  if(!rows[0].image)return{err:"لازم صورة للون الأول (هي الصورة الرئيسية للموديل)."};
+  const size=rows.reduce((s,r)=>s+r.image.length,0);
+  if(size>MODEL_IMG_BUDGET)return{err:"الصور حجمها كبير ("+Math.round(size/1024)+" ك.ب). قلّل عدد الألوان أو استخدم صور أخف."};
+  return{colors:rows.map(r=>r.color),images:rows.map(r=>r.image),image:rows[0].image};
+}
+function openEditModel(m){
+  const box=$("#em");if(!box)return;
+  const cols=m.colors||[],imgs=m.images||[];
+  const init=cols.length?cols.map((c,i)=>({color:c,image:imgs[i]||(i===0?m.image:"")||""})):[{color:"",image:m.image||""}];
+  box.innerHTML=`<div class="card" style="margin-bottom:12px;border-color:var(--sand)"><h3 style="margin:0">تعديل: ${esc(m.name)}</h3><form id="fe" class="form">
+   <label class="fld"><span>اسم الموديل</span><input name="mname" required value="${esc(m.name)}"></label>
+   <label class="fld"><span>السعر (ج.م)</span><input name="mprice" type="number" inputmode="decimal" min="0" required value="${esc(m.price)}"></label>
+   <label class="fld"><span>النوع</span>${pick("item",m.item||"",1)}</label>
+   <div class="fld full"><span>الألوان والصور (بالترتيب)</span><div id="feRows" style="display:grid;gap:8px"></div></div>
+   <div class="acts fld full"><button class="btn">حفظ التعديلات</button><button type="button" class="btn ghost" id="feX">إلغاء</button></div></form></div>`;
+  const ed=colorRows($("#feRows"),init);
+  $("#feX").onclick=()=>{box.innerHTML=""};
+  $("#fe").onsubmit=async e=>{
+    e.preventDefault();const f=e.target,c=collectRows(ed);if(c.err)return msg(c.err,1);
+    const name=f.elements.mname.value.trim();if(!name)return;
+    const b=f.querySelector(".acts .btn");b.disabled=true;
+    try{
+      await db.collection("models").doc(m.id).update({name,price:n(f.elements.mprice.value),item:f.elements.namedItem("item").value,colors:c.colors,images:c.images,image:c.image});
+      msg("اتحفظ التعديل ✓");logIt("عدّل الموديل "+name);box.innerHTML="";
+    }catch(x){msg("مقدرناش نحفظ: "+(x.message||x.code),1);b.disabled=false}
+  };
+  box.scrollIntoView({behavior:"smooth",block:"center"});
+}
 function modelsFill(){
   const fm=$("#fm");
-  if(fm)fm.onsubmit=async e=>{
-    e.preventDefault();const f=e.target,b=f.querySelector("button"),file=f.elements.img.files[0];if(!file)return;
-    b.disabled=true;
-    try{
-      const image=await imgToData(file);
-      const colors=f.elements.colors.value.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean);
-      const m={name:f.elements.mname.value.trim(),price:n(f.elements.mprice.value),item:f.elements.namedItem("item").value,colors,image,active:true,ts:Date.now()};
-      if(await add("models",m)){f.reset();msg("اتحفظ ✓");logIt("أضاف موديل: "+m.name)}
-    }catch(x){msg("مقدرناش نحفظ الموديل: "+(x.message||x.code),1)}
-    b.disabled=false;
-  };
+  if(fm){
+    if(!fm._ed)fm._ed=colorRows($("#fmRows"),null);
+    fm.onsubmit=async e=>{
+      e.preventDefault();const f=e.target,b=f.querySelector(".acts .btn");
+      const c=collectRows(fm._ed);if(c.err)return msg(c.err,1);
+      b.disabled=true;
+      try{
+        const m={name:f.elements.mname.value.trim(),price:n(f.elements.mprice.value),item:f.elements.namedItem("item").value,colors:c.colors,images:c.images,image:c.image,active:true,ts:Date.now()};
+        if(await add("models",m)){f.reset();fm._ed.set(null);msg("اتحفظ ✓");logIt("أضاف موديل: "+m.name)}
+      }catch(x){msg("مقدرناش نحفظ الموديل: "+(x.message||x.code),1)}
+      b.disabled=false;
+    };
+  }
   const ml=$("#ml");if(!ml)return;
-  ml.innerHTML=loading("models")||(D.models.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${D.models.map(m=>`<div class="card" style="padding:10px;${m.active===false?"opacity:.55":""}"><img alt="" src="${esc(m.image||"")}" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:var(--sunk)"><b style="display:block;margin-top:8px">${esc(m.name)}</b><div class="mu sm">${grp(m.price)} ج.م · ${esc(m.item||"")}</div><div class="mu sm">${esc((m.colors||[]).join("، "))}</div><div class="acts" style="margin-top:8px;display:flex;gap:6px"><button class="btn ghost" data-md="tog" data-id="${m.id}">${m.active===false?"إظهار":"إخفاء"}</button><button class="btn ghost" data-md="del" data-id="${m.id}">حذف</button></div></div>`).join("")}</div>`:emptyBox("مفيش موديلات لسه","ضيف أول موديل، وهيظهر للعملاء في صفحة الطلب."));
+  ml.innerHTML=loading("models")||(D.models.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${D.models.map(m=>`<div class="card" style="padding:10px;${m.active===false?"opacity:.55":""}"><img alt="" src="${esc(m.image||"")}" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:var(--sunk)"><b style="display:block;margin-top:8px">${esc(m.name)}</b><div class="mu sm">${grp(m.price)} ج.م · ${esc(m.item||"")}</div><div class="mu sm">${esc((m.colors||[]).join("، "))}</div>${(m.images||[]).filter(Boolean).length>1?`<div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">${m.images.map((im,i)=>`<img alt="" title="${esc((m.colors||[])[i]||"")}" src="${esc(im||m.image||"")}" style="width:26px;height:32px;object-fit:cover;border-radius:5px;background:var(--sunk)">`).join("")}</div>`:""}<div class="acts" style="margin-top:8px;display:flex;gap:6px"><button class="btn ghost" data-md="edit" data-id="${m.id}">تعديل</button><button class="btn ghost" data-md="tog" data-id="${m.id}">${m.active===false?"إظهار":"إخفاء"}</button><button class="btn ghost" data-md="del" data-id="${m.id}">حذف</button></div></div>`).join("")}</div>`:emptyBox("مفيش موديلات لسه","ضيف أول موديل، وهيظهر للعملاء في صفحة الطلب."));
 }
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-md]");if(!b||!db)return;
   const m=D.models.find(x=>x.id===b.dataset.id);if(!m)return;
-  if(b.dataset.md==="tog"){await upd("models",m.id,{active:m.active===false});logIt((m.active===false?"أظهر":"أخفى")+" الموديل "+m.name)}
+  if(b.dataset.md==="edit")openEditModel(m);else if(b.dataset.md==="tog"){await upd("models",m.id,{active:m.active===false});logIt((m.active===false?"أظهر":"أخفى")+" الموديل "+m.name)}
   else if(confirm("تمسح موديل "+m.name+"؟")){await del("models",m.id);logIt("مسح الموديل "+m.name)}
 });
 document.addEventListener("change",e=>{
@@ -615,9 +682,9 @@ function clientsShell(){
    <label class="fld"><span>اسم الموديل</span><input name="mname" required></label>
    <label class="fld"><span>السعر (ج.م)</span><input name="mprice" type="number" inputmode="decimal" min="0" required></label>
    <label class="fld"><span>النوع</span>${pick("item","",1)}</label>
-   <label class="fld full"><span>الألوان (افصل بينهم بفاصلة)</span><input name="colors" required placeholder="أسود، بيج، أبيض"></label>
-   <label class="fld full"><span>صورة الموديل</span><input name="img" type="file" accept="image/*" required></label>
+   <div class="fld full"><span>الألوان والصور (بالترتيب — صورة لكل لون، والأولى هي الرئيسية)</span><div id="fmRows" style="display:grid;gap:8px"></div></div>
    <div class="acts fld full"><button class="btn">حفظ الموديل</button></div></form></details>
+  <div id="em"></div>
   <div id="ml" style="margin-bottom:22px"></div>
   <h2>طلبات العملاء</h2><div class="card" style="margin-bottom:14px"><p class="mu" style="margin:0 0 8px">لينك صفحة الطلب (ابعته للعملاء):</p><div style="direction:ltr;word-break:break-all;font-size:13px;margin-bottom:10px">${esc(link)}</div><button class="btn ghost" id="cplink" data-link="${esc(link)}">نسخ اللينك</button></div><div id="cl"></div>`}
 function clientsFill(){

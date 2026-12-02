@@ -43,7 +43,7 @@ h3{font-size:18px;margin:34px 0 10px}
 .sheet.on{transform:none}
 .sheet .x{position:absolute;top:12px;inset-inline-start:12px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer}
 .shimg{aspect-ratio:1/1;background:#101010}
-.shimg img{width:100%;height:100%;object-fit:cover;display:block}
+.shimg img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .2s}
 .sb{padding:16px 18px 0}
 .sb h2{margin:0;font-size:22px}
 .pricel{color:var(--sand);font-weight:800;font-size:18px;margin:2px 0 14px}
@@ -110,6 +110,7 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const grp=v=>Math.round(+v||0).toLocaleString("en-US");
 const SIZES=["S","M","L","XL","XXL"],FITS=["Oversized","Boxy Fit"];
+const imgFor=(m,c)=>{const i=(m.colors||[]).indexOf(c);return (i>=0&&m.images&&m.images[i])||m.image||""};
 const ST={"جديد":["قيد المراجعة","#e8cf9a"],"اتقبل":["اتقبل ✓","#4cae78"],"اترفض":["اترفض","#e0766a"]};
 const GSVG='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 if(/FBAN|FBAV|Instagram|WhatsApp|Line\/|Messenger|MicroMessenger|TikTok/i.test(navigator.userAgent))$("#inapp").hidden=false;
@@ -154,7 +155,7 @@ function closeSheet(){
 const chips=(k,arr)=>`<div class="chips" data-k="${k}">${arr.map(v=>`<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${sel[k]===v}">${esc(v)}</button>`).join("")}</div>`;
 function renderSheet(){
   const m=cur;if(!m)return;const sh=$("#sheet");
-  const head=`<button class="x" id="cx" aria-label="إغلاق">×</button><div class="shimg"><img alt="${esc(m.name)}" src="${esc(m.image||"")}"></div>`;
+  const head=`<button class="x" id="cx" aria-label="إغلاق">×</button><div class="shimg"><img id="mimg" alt="${esc(m.name)}" src="${esc(imgFor(m,sel.color))}"></div>`;
   if(!user){
     sh.innerHTML=head+`<div class="sb"><h2>${esc(m.name)}</h2><div class="pricel">${grp(m.price)} ج.م</div><p class="hint" style="margin:0 0 14px;text-align:start">سجّل الدخول بجوجل عشان نقدر نوصلك ونتابع طلبك.</p><button class="btn g" id="sg">${GSVG}الدخول بحساب جوجل</button><div class="err" id="eg" role="alert"></div></div>`;return;
   }
@@ -179,7 +180,7 @@ document.addEventListener("click",async e=>{
   const card=t.closest(".m");if(card){const m=models.find(x=>x.id===card.dataset.id);if(m)openSheet(m);return}
   if(t.id==="ov"||t.closest("#cx")||t.closest("#dn")){closeSheet();return}
   const chip=t.closest(".chip");
-  if(chip&&chip.parentElement.dataset.k){const k=chip.parentElement.dataset.k;sel[k]=chip.dataset.v;chip.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(c===chip)));return}
+  if(chip&&chip.parentElement.dataset.k){const k=chip.parentElement.dataset.k;sel[k]=chip.dataset.v;if(k==="color"&&cur){const im=$("#mimg"),src=imgFor(cur,sel.color);if(im&&src&&im.getAttribute("src")!==src){im.style.opacity=".35";im.onload=()=>{im.style.opacity="1"};im.src=src}}chip.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(c===chip)));return}
   const q=t.closest("[data-q]");
   if(q&&cur){sel.qty=Math.max(1,Math.min(50,sel.qty+(+q.dataset.q)));$("#qv").textContent=sel.qty;$("#tt").textContent=grp(cur.price*sel.qty)+" ج.م";return}
   if(t.closest("#sg")){
