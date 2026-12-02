@@ -514,7 +514,7 @@ document.addEventListener("click",async e=>{
   }
 });
 function tabBadge(){const el=document.querySelector('#tabs [data-t="clients"] span');if(el){const k=D.requests.filter(r=>(r.status||"جديد")==="جديد").length;el.textContent=k?"العملاء "+k:"العملاء"}}
-const SHELL={clients:clientsShell,log:logShell,home:()=>`<div id="hv"></div>`,orders:ordersShell,supply:supplyShell,money:moneyShell,team:teamShell,design:()=>`<iframe src="app.html" title="مقاس الديزاين على الهودي" style="width:100%;height:calc(100vh - 150px);min-height:620px;border:0;border-radius:12px;background:#111" allow="fullscreen"></iframe>`};
+const SHELL={clients:clientsShell,log:logShell,home:()=>`<div id="hv"></div>`,orders:ordersShell,supply:supplyShell,money:moneyShell,team:teamShell,design:()=>`<iframe id="dsn" src="app.html?embed=1" title="مقاس الديزاين على الهودي" scrolling="no" allow="fullscreen" style="display:block;width:100%;height:1500px;border:0;background:transparent"></iframe>`};
 const FILL={clients:clientsFill,log:logFill,home:()=>{$("#hv").innerHTML=importCard()+homeHTML()+backupCard()},orders:ordersFill,supply:supplyFill,money:moneyFill,team:teamFill,design:()=>{}};
 let rf=0;function refresh(){if(rf)return;rf=requestAnimationFrame(()=>{rf=0;try{FILL[tab]();tabBadge()}catch(e){console.error(e)}})}
 function showTab(t,push){
@@ -611,6 +611,14 @@ async function doImportTasks(btn){
     await b.commit();await logIt("استورد المهام من الإكسل ("+IMPORT_TASKS.length+" مهمة)");msg("اتستوردت ✓")
   }catch(e){btn.disabled=false;btn.textContent="استيراد المهام";msg("مقدرناش نستورد: "+(e.message||e.code),1)}
 }
+
+
+/* ---------- ربط تاب الديزاين ---------- */
+window.addEventListener("message",e=>{
+  if(e.origin!==location.origin)return;const f=document.getElementById("dsn");if(!f||!e.data)return;
+  if(typeof e.data.memH==="number")f.style.height=e.data.memH+"px";
+  if("memShow" in e.data){const on=!!e.data.memShow;f.style.cssText=on?"position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100;background:#000":"display:block;width:100%;height:"+(f.dataset.h||1500)+"px;border:0;background:transparent";}
+});
 
 /* ---------- full backup ---------- */
 function backupCard(){

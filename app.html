@@ -1,6 +1,8 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
 <title>مقاس الديزاين على الهودي</title>
+<script>try{if(window.parent!==window)document.documentElement.classList.add("embed")}catch(e){document.documentElement.classList.add("embed")}</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 #fxPanel{display:none;position:absolute;z-index:8;inset-inline:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);max-height:52vh;overflow-y:auto;background:rgba(18,20,28,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:18px;padding:12px;direction:rtl;border:1px solid rgba(255,255,255,.18)}
 #st.show #fxPanel.on{display:block}
@@ -126,6 +128,35 @@ input[type=range]{width:100%;accent-color:var(--tape)}
 .patCtl label.btn{display:block}
 .lite #fxPanel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(18,20,28,.94)}
 .lite #lkBar button,.lite #recBar button{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(20,20,26,.78)}
+</style>
+<style id="embedcss">
+/* وضع التضمين: نفس هوية لوحة MEM */
+html.embed{--bg:#ebe9e3;--card:#ffffff;--ink:#151514;--mut:#6c6a63;--line:#e0ded7;--tape:#b9985f;--tapeink:#151514;--s1:#2c2b28;--s2:#0e0e0d}
+@media (prefers-color-scheme:dark){html.embed:not([data-theme="light"]){--bg:#222220;--card:#181817;--ink:#f1efe9;--mut:#9b988f;--line:#2c2b28;--tape:#c9a96e;--s1:#2c2b28;--s2:#0e0e0d}}
+html.embed,html.embed body{background:transparent;overflow:hidden;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+html.embed button,html.embed input,html.embed select,html.embed textarea{font-family:inherit}
+html.embed main{max-width:760px;padding:0 0 8px}
+html.embed main>h1,html.embed main>.sub{display:none}
+html.embed .card{border-radius:12px;padding:16px;margin-bottom:14px}
+html.embed .lbl{font-size:14px;font-weight:700;color:var(--ink);margin:0 0 10px}
+html.embed .note,html.embed .sub{color:var(--mut)}
+html.embed .chip{font-size:13.5px;padding:6px 14px;font-weight:500}
+html.embed .chip[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+html.embed .btn{border-radius:8px;font-weight:600;background:var(--bg)}
+html.embed input[type=number],html.embed select,html.embed input[type=text],html.embed textarea{border-radius:8px}
+html.embed .big{font-size:26px;font-weight:700;letter-spacing:-.3px;margin-bottom:12px}
+html.embed .read div{border-radius:8px}
+html.embed .stage{padding:14px}
+html.embed #st{border-radius:10px;background:radial-gradient(ellipse at 50% 28%,#2c2b28,#0e0e0d)}
+html.embed #st.show{border-radius:0}
+html.embed .tm button{background:rgba(255,255,255,.08);color:#f1efe9;border:1px solid rgba(255,255,255,.16);font-weight:600}
+html.embed .tm button[aria-pressed="true"]{background:#c9a96e;color:#151514;border-color:#c9a96e}
+html.embed .hint{color:#9b988f}
+html.embed input[type=range]{accent-color:var(--tape)}
+html.embed .sw[aria-pressed="true"]{outline-color:var(--tape)}
+#glbStat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin:0 0 10px;color:var(--ink)}
+#glbStat::before{content:"";width:9px;height:9px;border-radius:50%;background:#8a8880;flex:none}
+#glbStat.ok::before{background:#4cc38a}#glbStat.err::before{background:#ff7f70}
 </style>
 <main>
 <h1>مقاس الديزاين على الهودي</h1>
@@ -310,13 +341,14 @@ input[type=range]{width:100%;accent-color:var(--tape)}
 </div>
 
 <div class="card">
-  <p class="lbl">ملف الموديل (GLB)</p>
+  <p class="lbl">موديل الهودي (GLB)</p>
+  <p id="glbStat">جاري تحميل هودي MEM…</p>
   <div class="row"><input type="file" id="glbf" accept=".glb" style="width:100%"></div>
   <p class="note">ارفع هودي بصيغة GLB. الموديل بيتظبط على طول القطعة والديزاين بيتحط على نفس الأماكن. اللون بيتغير بس لو الموديل من غير تكستشر.</p>
 </div>
 
 <div class="card">
-  <p class="lbl">شخص بيلبس الهودي (GLB تاني)</p>
+  <p class="lbl">شخص بيلبس الهودي (اختياري)</p>
   <div class="row"><input type="file" id="glbp" accept=".glb" style="width:100%"></div>
   <div class="grid2">
     <label class="f">الحجم <b id="ppSv">100%</b><input type="range" id="ppS" min="60" max="160" step="1" value="100"></label>
@@ -1943,7 +1975,20 @@ function patMirror(){
 
 if(T){presetDims();build();fit();loop();root.visible=false;}
 /* تحميل هودي الشركة تلقائياً */
-if(T){fetch('hoodie-real.glb').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>loadGlbBuf(b,()=>{})).catch(()=>{});}
+if(T){
+  const gs=$('glbStat'),setS=(c,t)=>{if(gs){gs.className=c;gs.textContent=t;}};
+  const gf=$('glbf');if(gf)gf.addEventListener('change',()=>setS('','جاري تحميل الموديل اللي اخترته…'));
+  fetch('hoodie-real.glb').then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error('HTTP '+r.status)))
+   .then(b=>loadGlbBuf(b,()=>setS('ok','هودي MEM محمّل تلقائياً ✓ (hoodie-real.glb)')))
+   .catch(e=>setS('err','مقدرتش أحمّل hoodie-real.glb. اتأكد إنه مرفوع في نفس مكان الصفحة، أو اختار الملف بإيدك من تحت.'));
+}
+/* ربط مع الموقع الأب: ارتفاع تلقائي + وضع العرض بملء الشاشة */
+if(window.parent!==window){
+  const mn=document.querySelector('main'),st=document.getElementById('st');let last=0;
+  const post=()=>{if(st&&st.classList.contains('show'))return;const h=Math.ceil(mn.getBoundingClientRect().height)+8;if(h!==last){last=h;parent.postMessage({memH:h},'*');}};
+  if(window.ResizeObserver)new ResizeObserver(post).observe(mn);setInterval(post,1500);post();
+  if(st)new MutationObserver(()=>{const on=st.classList.contains('show');parent.postMessage({memShow:on},'*');if(!on){last=0;setTimeout(post,60);}}).observe(st,{attributes:true,attributeFilter:['class']});
+}
 </script>
 
 
